@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PnL Ledger</title>
+
+  <!-- PWA -->
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.json" />
+
+  <style>
+    :root {
+      --green: #1db954;
+      --red: #e5484d;
+      --bg: #f7f7f8;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #8e8e93;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 20px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .container { padding: 16px; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .pnl {
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      background: #f1f1f3;
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius);
+      border: none;
+      background: var(--text);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid #ddd;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .day {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+
+<header>PnL Ledger</header>
+
+<div class="container">
+  <div class="card">
+    <div>Total P&L</div>
+    <div id="totalPnl" class="pnl">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat">
+        <div>Win Rate</div>
+        <strong id="winRate">0%</strong>
+      </div>
+      <div class="stat">
+        <div>Total Trades</div>
+        <strong id="totalTrades">0</strong>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="card">
+    <h3>Add Trading Day</h3>
+    <input id="pnlInput" placeholder="P&L (ex: 125 or -45)" />
+    <input id="tradesInput" placeholder="Trades" />
+    <textarea id="noteInput" placeholder="Notes"></textarea>
+    <button onclick="addDay()">Save</button>
+  </div>
+
+  <div class="card">
+    <h3>History</h3>
+    <div id="history"></div>
+  </div>
+</div>
+
+<script>
+  let days = JSON.parse(localStorage.getItem('days') || '[]');
+
+  function save() {
+    localStorage.setItem('days', JSON.stringify(days));
+    render();
+  }
+
+  function addDay() {
+    const pnl = parseFloat(pnlInput.value);
+    if (isNaN(pnl)) return;
+
+        days.push({
+      pnl,
+      date: new Date().toLocaleDateString(),
+      trades: parseInt(tradesInput.value) || 0,
+      note: noteInput.value
+    });
+
+    pnlInput.value = tradesInput.value = noteInput.value = '';
+    save();
+  }
+
+  function addDay_DISABLED() {
+    // placeholder({
+      pnl,
+      date: new Date().toLocaleDateString(),
+      trades: tradesInput.value,
+      note: noteInput.value
+    });
+
+    pnlInput.value = tradesInput.value = noteInput.value = '';
+    save();
+  }
+
+  function render() {
+    const total = days.reduce((a, b) => a + b.pnl, 0);
+    totalPnl.textContent = `$${total.toFixed(2)}`;
+    totalPnl.className = 'pnl ' + (total >= 0 ? 'green' : 'red');
+
+        const totalTrades = days.reduce((a, b) => a + (b.trades || 0), 0);
+    const winningTrades = days
+      .filter(d => d.pnl > 0)
+      .reduce((a, b) => a + (b.trades || 0), 0);
+
+    winRate.textContent = totalTrades
+      ? ((winningTrades / totalTrades) * 100).toFixed(1) + '%'
+      : '0%';
+
+    document.getElementById('totalTrades').textContent = totalTrades;
+
+    history.innerHTML = '';
+    days.slice().reverse().forEach(d => {(d => d.pnl > 0).length;
+    winRate.textContent = days.length ? ((wins / days.length) * 100).toFixed(1) + '%' : '0%';
+    document.getElementById('days').textContent = days.length;
+
+    history.innerHTML = '';
+    days.slice().reverse().forEach(d => {
+      const div = document.createElement('div');
+      div.className = 'day';
+      div.innerHTML = `<span>${d.date}</span><span class="${d.pnl >= 0 ? 'green' : 'red'}">$${d.pnl}</span>`;
+      history.appendChild(div);
+    });
+  }
+
+  render();
+</script>
+
+</body>
+</html>
